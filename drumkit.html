@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Groove by Lei</title>
+<!-- Font choices: 1) Outfit (used) 2) Playfair Display 3) Raleway — swap in Google Fonts link to try others -->
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;600;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{
+  height:100%;height:100dvh;
+  overflow:hidden;
+  background:#0a0a0f;
+  color:#fff;
+  font-family:'Outfit',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  user-select:none;-webkit-user-select:none;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+body{
+  display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* ── Start Overlay ── */
+#startOverlay{
+  position:fixed;inset:0;z-index:100;
+  background:#0a0a0f;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:opacity .4s;cursor:pointer;
+}
+#startOverlay h1{
+  font-family:'Outfit',sans-serif;
+  font-size:clamp(2.2rem,8vw,3.8rem);font-weight:900;
+  letter-spacing:4px;text-transform:uppercase;
+  background:linear-gradient(135deg,#ff9f0a 0%,#ff375f 50%,#bf5af2 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;margin-bottom:.3rem;
+}
+#startOverlay .sub-title{
+  font-size:clamp(.85rem,2.5vw,1.1rem);font-weight:300;
+  letter-spacing:6px;text-transform:uppercase;opacity:.45;margin-bottom:2.5rem;
+}
+#startOverlay .tap-hint{font-size:.85rem;opacity:.3}
+#startOverlay.hidden{opacity:0;pointer-events:none}
+
+/* ── Title Bar ── */
+.title-bar{text-align:center;padding:8px 0 2px;flex-shrink:0}
+.title-bar h1{
+  font-family:'Outfit',sans-serif;
+  font-size:clamp(16px,4.5vw,24px);font-weight:900;
+  letter-spacing:3px;text-transform:uppercase;margin:0;
+  background:linear-gradient(135deg,#ff9f0a,#ff375f,#bf5af2,#5e5ce6);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.title-bar h1 span{font-weight:300;letter-spacing:5px}
+
+/* ── Metronome Panel ── */
+.metro-header{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 14px;
+  background:rgba(255,255,255,.05);
+  cursor:pointer;flex-shrink:0;
+}
+.metro-header .icon{font-size:15px;font-weight:700}
+.metro-header .title{font-size:12px;font-weight:600;letter-spacing:.5px}
+.metro-header .spacer{flex:1}
+.metro-header .bpm-val{font-size:13px;font-weight:700;font-family:'Outfit',monospace;color:#ff9f0a}
+.metro-header .chevron{font-size:10px;opacity:.4;transition:transform .2s}
+.metro-header .chevron.open{transform:rotate(180deg)}
+
+.beat-dots{display:flex;gap:4px}
+.beat-dots .dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .05s}
+.beat-dots .dot.on{background:#fff}
+.beat-dots .dot.accent{background:#ff9f0a}
+
+.metro-body{
+  max-height:0;overflow:hidden;
+  background:rgba(255,255,255,.03);
+  transition:max-height .3s ease,padding .3s;
+  padding:0 14px;
+}
+.metro-body.open{max-height:300px;padding:10px 14px}
+.metro-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.metro-row:last-child{margin-bottom:0}
+
+.btn{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:6px 14px;border:none;border-radius:99px;
+  font-size:11px;font-weight:600;color:#fff;cursor:pointer;
+  font-family:'Outfit',sans-serif;
+  background:rgba(255,255,255,.12);transition:background .15s;
+}
+.btn:active{filter:brightness(1.3)}
+.btn-play{background:rgba(48,209,88,.5)}
+.btn-stop{background:rgba(255,59,48,.5)}
+
+.metro-row label{font-size:11px;opacity:.5;min-width:30px}
+.metro-row input[type=range]{flex:1;accent-color:#ff9f0a;height:18px}
+.bpm-num{font-size:16px;font-weight:700;font-family:'Outfit',monospace;color:#ff9f0a;min-width:38px;text-align:right}
+.ts-btn{
+  padding:5px 10px;border:none;border-radius:99px;
+  font-size:11px;font-weight:600;font-family:'Outfit',monospace;
+  color:#fff;background:rgba(255,255,255,.1);cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.ts-btn.active{background:#ff9f0a;color:#000}
+.beat-bars{display:flex;gap:5px;width:100%}
+.beat-bars .bar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.1);transition:background .05s}
+.beat-bars .bar.on{background:rgba(255,255,255,.7)}
+.beat-bars .bar.accent{background:#ff9f0a}
+
+/* ── Controls Bar ── */
+.controls-bar{
+  display:flex;align-items:center;gap:5px;
+  padding:6px 10px;
+  background:rgba(255,255,255,.04);
+  flex-shrink:0;flex-wrap:wrap;
+}
+.ctrl-btn{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:5px 11px;border:none;border-radius:99px;
+  font-size:10px;font-weight:700;color:#fff;cursor:pointer;
+  font-family:'Outfit',sans-serif;
+  text-transform:uppercase;letter-spacing:.5px;
+  background:rgba(255,255,255,.08);
+  transition:background .15s,transform .1s;
+}
+.ctrl-btn:active{transform:scale(.94);filter:brightness(1.3)}
+.rec-btn{background:rgba(255,59,48,.3)}
+.rec-btn.recording{background:rgba(255,59,48,.7)}
+.rec-btn.recording .rec-dot{animation:recPulse .8s infinite}
+.rec-dot{display:inline-block;width:7px;height:7px;background:#ff3b30;border-radius:50%}
+@keyframes recPulse{0%,100%{opacity:1}50%{opacity:.2}}
+.play-rec-btn{background:rgba(48,209,88,.3)}
+.demo-btn{background:rgba(94,92,230,.3)}
+.demo-btn.active{background:rgba(94,92,230,.75);box-shadow:0 0 12px rgba(94,92,230,.4)}
+.ctrl-sep{width:1px;height:18px;background:rgba(255,255,255,.12);margin:0 3px}
+
+/* ── Drum Grid ── */
+.drum-grid{
+  flex:1;display:grid;
+  grid-template-columns:repeat(4,1fr);
+  grid-template-rows:1fr 1fr .9fr;
+  gap:5px;padding:5px;
+  min-height:0;
+}
+.pad{
+  position:relative;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:14px;
+  border:2px solid rgba(var(--c),.35);
+  background:rgba(var(--c),.1);
+  transition:transform .06s ease-out,background .06s,box-shadow .06s,border-color .06s;
+  cursor:pointer;overflow:hidden;min-height:0;
+  gap:2px;
+}
+.pad .drum-svg{width:65%;height:auto;max-height:58%;transition:filter .08s}
+.pad .name{
+  font-size:clamp(8px,1.8vw,11px);font-weight:600;
+  text-transform:uppercase;letter-spacing:1px;opacity:.65;
+}
+.pad .key{
+  position:absolute;top:4px;right:6px;
+  font-size:8px;font-weight:600;opacity:.2;
+  font-family:'Outfit',monospace;letter-spacing:.5px;
+}
+.pad.active{
+  transform:scale(.92);
+  background:rgba(var(--c),.7);
+  border-color:rgba(var(--c),1);
+  box-shadow:0 0 28px rgba(var(--c),.55),inset 0 0 15px rgba(var(--c),.2);
+}
+.pad.active .drum-svg{filter:brightness(1.5) drop-shadow(0 0 8px rgba(var(--c),.6))}
+.pad[data-drum="kick"]{grid-column:2/4}
+
+/* Drum colors */
+.pad[data-drum="crash"]{--c:255,159,10}
+.pad[data-drum="tomHigh"]{--c:10,132,255}
+.pad[data-drum="tomMid"]{--c:94,92,230}
+.pad[data-drum="ride"]{--c:99,230,190}
+.pad[data-drum="hihatClosed"]{--c:100,210,255}
+.pad[data-drum="hihatOpen"]{--c:48,209,88}
+.pad[data-drum="snare"]{--c:255,214,10}
+.pad[data-drum="tomFloor"]{--c:191,90,242}
+.pad[data-drum="kick"]{--c:255,69,58}
+
+@media(min-width:600px){
+  .drum-grid{gap:10px;padding:10px}
+  .pad .name{font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<!-- Shared SVG Gradient Definitions -->
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<defs>
+  <radialGradient id="gCymGold" cx="45%" cy="40%"><stop offset="0%" stop-color="#f5d86a"/><stop offset="55%" stop-color="#c9a032"/><stop offset="100%" stop-color="#8a6e1e"/></radialGradient>
+  <radialGradient id="gCymBronze" cx="45%" cy="40%"><stop offset="0%" stop-color="#d4c89a"/><stop offset="55%" stop-color="#a09060"/><stop offset="100%" stop-color="#706838"/></radialGradient>
+  <radialGradient id="gCymSilver" cx="45%" cy="40%"><stop offset="0%" stop-color="#e8e8f0"/><stop offset="55%" stop-color="#a0a8b8"/><stop offset="100%" stop-color="#687080"/></radialGradient>
+  <linearGradient id="gSnareShell" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0d8c8"/><stop offset="50%" stop-color="#c8bca8"/><stop offset="100%" stop-color="#a89880"/></linearGradient>
+  <linearGradient id="gTomBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e90ff"/><stop offset="100%" stop-color="#0a4488"/></linearGradient>
+  <linearGradient id="gTomPurple" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7b68ee"/><stop offset="100%" stop-color="#3a2878"/></linearGradient>
+  <linearGradient id="gTomDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bf5af2"/><stop offset="100%" stop-color="#5a2080"/></linearGradient>
+  <radialGradient id="gKick" cx="50%" cy="50%"><stop offset="0%" stop-color="#4a2020"/><stop offset="60%" stop-color="#2a1010"/><stop offset="100%" stop-color="#180808"/></radialGradient>
+  <radialGradient id="gHead" cx="45%" cy="38%"><stop offset="0%" stop-color="#f8f4ea"/><stop offset="100%" stop-color="#ddd5c5"/></radialGradient>
+</defs>
+</svg>
+
+<!-- Start Overlay -->
+<div id="startOverlay">
+  <h1>Groove by Lei</h1>
+  <p class="sub-title">Drum Machine</p>
+  <p class="tap-hint">Tap anywhere to start</p>
+</div>
+
+<!-- Title Bar -->
+<div class="title-bar">
+  <h1>GROOVE <span>by Lei</span></h1>
+</div>
+
+<!-- Metronome -->
+<div id="metroHeader" class="metro-header">
+  <span class="icon">&#9833;</span>
+  <span class="title">Metronome</span>
+  <span class="spacer"></span>
+  <span class="beat-dots" id="headerDots"></span>
+  <span class="bpm-val" id="headerBpm">120 BPM</span>
+  <span class="chevron" id="chevron">&#9660;</span>
+</div>
+<div class="metro-body" id="metroBody">
+  <div class="metro-row">
+    <button class="btn btn-play" id="btnPlay" onclick="toggleMetronome()">&#9654; Start</button>
+    <button class="btn" onclick="tapTempo()">&#9996; Tap</button>
+  </div>
+  <div class="metro-row">
+    <label>BPM</label>
+    <input type="range" id="bpmSlider" min="40" max="240" value="120" step="1" oninput="setBpm(+this.value)">
+    <span class="bpm-num" id="bpmNum">120</span>
+  </div>
+  <div class="metro-row" id="tsRow"><label>Time</label></div>
+  <div class="metro-row"><div class="beat-bars" id="beatBars"></div></div>
+</div>
+
+<!-- Controls Bar: Recording + Demos -->
+<div class="controls-bar">
+  <button class="ctrl-btn rec-btn" id="btnRec" onclick="toggleRecord()"><span class="rec-dot"></span> REC</button>
+  <button class="ctrl-btn play-rec-btn" id="btnPlayRec" onclick="playRecording()">&#9654; PLAY</button>
+  <button class="ctrl-btn" onclick="stopPlayback()">&#9632; STOP</button>
+  <button class="ctrl-btn" onclick="clearRecording()">&#10005; CLEAR</button>
+  <button class="ctrl-btn" onclick="saveRecording()">&#8595; SAVE</button>
+  <span class="ctrl-sep"></span>
+  <button class="ctrl-btn demo-btn" id="btnDemo1" onclick="playDemo(1)">DEMO 1</button>
+  <button class="ctrl-btn demo-btn" id="btnDemo2" onclick="playDemo(2)">DEMO 2</button>
+</div>
+
+<!-- Drum Pads with SVG Instruments -->
+<div class="drum-grid" id="drumGrid">
+
+  <!-- Crash Cymbal -->
+  <div class="pad" data-drum="crash">
+    <svg class="drum-svg" viewBox="0 0 120 50">
+      <line x1="60" y1="28" x2="60" y2="48" stroke="#887744" stroke-width="2"/>
+      <ellipse cx="60" cy="20" rx="54" ry="15" fill="url(#gCymGold)" opacity=".92"/>
+      <ellipse cx="60" cy="20" rx="38" ry="10" fill="none" stroke="#aa8830" stroke-width=".4" opacity=".5"/>
+      <ellipse cx="60" cy="20" rx="22" ry="6" fill="none" stroke="#aa8830" stroke-width=".3" opacity=".4"/>
+      <circle cx="60" cy="20" r="4" fill="#554422"/>
+    </svg>
+    <span class="name">Crash</span><span class="key">Q</span>
+  </div>
+
+  <!-- High Tom -->
+  <div class="pad" data-drum="tomHigh">
+    <svg class="drum-svg" viewBox="0 0 100 72">
+      <ellipse cx="50" cy="52" rx="30" ry="7" fill="#0a4488" opacity=".4"/>
+      <rect x="20" y="20" width="60" height="32" rx="3" fill="url(#gTomBlue)"/>
+      <ellipse cx="50" cy="20" rx="30" ry="9" fill="url(#gHead)"/>
+      <ellipse cx="50" cy="20" rx="30" ry="9" fill="none" stroke="#8ab4e8" stroke-width="2"/>
+    </svg>
+    <span class="name">Hi Tom</span><span class="key">W</span>
+  </div>
+
+  <!-- Mid Tom -->
+  <div class="pad" data-drum="tomMid">
+    <svg class="drum-svg" viewBox="0 0 100 75">
+      <ellipse cx="50" cy="55" rx="31" ry="7" fill="#3a2878" opacity=".4"/>
+      <rect x="19" y="20" width="62" height="35" rx="3" fill="url(#gTomPurple)"/>
+      <ellipse cx="50" cy="20" rx="31" ry="9" fill="url(#gHead)"/>
+      <ellipse cx="50" cy="20" rx="31" ry="9" fill="none" stroke="#a898e8" stroke-width="2"/>
+    </svg>
+    <span class="name">Mid Tom</span><span class="key">E</span>
+  </div>
+
+  <!-- Ride Cymbal -->
+  <div class="pad" data-drum="ride">
+    <svg class="drum-svg" viewBox="0 0 120 50">
+      <line x1="60" y1="28" x2="60" y2="48" stroke="#666050" stroke-width="2"/>
+      <ellipse cx="60" cy="20" rx="55" ry="16" fill="url(#gCymBronze)" opacity=".9"/>
+      <ellipse cx="60" cy="20" rx="40" ry="11" fill="none" stroke="#908060" stroke-width=".4" opacity=".5"/>
+      <ellipse cx="60" cy="20" rx="24" ry="7" fill="none" stroke="#908060" stroke-width=".3" opacity=".4"/>
+      <circle cx="60" cy="20" r="5" fill="#555040"/>
+    </svg>
+    <span class="name">Ride</span><span class="key">R</span>
+  </div>
+
+  <!-- Hi-Hat Closed -->
+  <div class="pad" data-drum="hihatClosed">
+    <svg class="drum-svg" viewBox="0 0 100 58">
+      <line x1="50" y1="10" x2="50" y2="55" stroke="#708090" stroke-width="1.8"/>
+      <ellipse cx="50" cy="22" rx="38" ry="10" fill="url(#gCymSilver)" opacity=".88"/>
+      <ellipse cx="50" cy="25" rx="36" ry="9" fill="url(#gCymSilver)" opacity=".7"/>
+      <circle cx="50" cy="22" r="3.5" fill="#556070"/>
+      <ellipse cx="50" cy="54" rx="10" ry="3" fill="#556070"/>
+    </svg>
+    <span class="name">HH Closed</span><span class="key">A</span>
+  </div>
+
+  <!-- Hi-Hat Open -->
+  <div class="pad" data-drum="hihatOpen">
+    <svg class="drum-svg" viewBox="0 0 100 60">
+      <line x1="50" y1="8" x2="50" y2="57" stroke="#708090" stroke-width="1.8"/>
+      <ellipse cx="50" cy="16" rx="38" ry="10" fill="url(#gCymSilver)" opacity=".88"/>
+      <ellipse cx="50" cy="32" rx="36" ry="9" fill="url(#gCymSilver)" opacity=".7"/>
+      <circle cx="50" cy="16" r="3.5" fill="#556070"/>
+      <ellipse cx="50" cy="56" rx="10" ry="3" fill="#556070"/>
+    </svg>
+    <span class="name">HH Open</span><span class="key">S</span>
+  </div>
+
+  <!-- Snare -->
+  <div class="pad" data-drum="snare">
+    <svg class="drum-svg" viewBox="0 0 100 62">
+      <ellipse cx="50" cy="46" rx="34" ry="7" fill="#887860" opacity=".4"/>
+      <rect x="16" y="20" width="68" height="26" rx="2" fill="url(#gSnareShell)"/>
+      <ellipse cx="50" cy="20" rx="34" ry="9" fill="url(#gHead)"/>
+      <ellipse cx="50" cy="20" rx="34" ry="9" fill="none" stroke="#d0c8b8" stroke-width="2.2"/>
+      <line x1="22" y1="47" x2="78" y2="47" stroke="#aaa" stroke-width=".4" stroke-dasharray="3,2" opacity=".6"/>
+      <line x1="22" y1="49" x2="78" y2="49" stroke="#aaa" stroke-width=".4" stroke-dasharray="3,2" opacity=".5"/>
+    </svg>
+    <span class="name">Snare</span><span class="key">D</span>
+  </div>
+
+  <!-- Floor Tom -->
+  <div class="pad" data-drum="tomFloor">
+    <svg class="drum-svg" viewBox="0 0 100 80">
+      <line x1="22" y1="58" x2="18" y2="78" stroke="#888" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="78" y1="58" x2="82" y2="78" stroke="#888" stroke-width="1.5" stroke-linecap="round"/>
+      <ellipse cx="50" cy="58" rx="33" ry="7" fill="#5a2080" opacity=".4"/>
+      <rect x="17" y="18" width="66" height="40" rx="3" fill="url(#gTomDeep)"/>
+      <ellipse cx="50" cy="18" rx="33" ry="10" fill="url(#gHead)"/>
+      <ellipse cx="50" cy="18" rx="33" ry="10" fill="none" stroke="#c890f0" stroke-width="2"/>
+    </svg>
+    <span class="name">Floor Tom</span><span class="key">F</span>
+  </div>
+
+  <!-- Kick Drum -->
+  <div class="pad" data-drum="kick">
+    <svg class="drum-svg" viewBox="0 0 120 100">
+      <line x1="25" y1="88" x2="20" y2="98" stroke="#666" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="95" y1="88" x2="100" y2="98" stroke="#666" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="60" cy="48" r="42" fill="url(#gKick)"/>
+      <circle cx="60" cy="48" r="42" fill="none" stroke="#ff4538" stroke-width="3" opacity=".7"/>
+      <circle cx="60" cy="48" r="36" fill="none" stroke="#ff4538" stroke-width=".6" opacity=".3"/>
+      <circle cx="60" cy="48" r="11" fill="#0e0606" stroke="#ff4538" stroke-width="1" opacity=".5"/>
+    </svg>
+    <span class="name">Kick</span><span class="key">SPACE</span>
+  </div>
+
+</div>
+
+<script>
+// ════════════════════════════════════════
+//  AUDIO ENGINE
+// ════════════════════════════════════════
+let audioCtx=null;
+const drumBuffers={};
+let accentClickBuf=null, normalClickBuf=null;
+
+function clamp(v){return Math.max(-1,Math.min(1,v))}
+
+function initAudio(){
+  if(audioCtx) return;
+  audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  drumBuffers.kick=genKick();
+  drumBuffers.snare=genSnare();
+  drumBuffers.hihatClosed=genHiHat(false);
+  drumBuffers.hihatOpen=genHiHat(true);
+  drumBuffers.crash=genCrash();
+  drumBuffers.ride=genRide();
+  drumBuffers.tomHigh=genTom(300,200,0.30);
+  drumBuffers.tomMid=genTom(230,150,0.35);
+  drumBuffers.tomFloor=genTom(160,90,0.45);
+  accentClickBuf=genClick(true);
+  normalClickBuf=genClick(false);
+  document.getElementById('startOverlay').classList.add('hidden');
+}
+
+// ── Synthesis ──
+function genKick(){
+  const sr=audioCtx.sampleRate,dur=0.5,len=Math.floor(sr*dur);
+  const buf=audioCtx.createBuffer(1,len,sr),d=buf.getChannelData(0);
+  let phase=0;
+  for(let i=0;i<len;i++){
+    const t=i/sr,n=t/dur;
+    const freq=45+115*Math.exp(-n*10),amp=Math.exp(-n*7);
+    const click=Math.sin(t*2*Math.PI*3500)*Math.exp(-t*500)*0.35;
+    phase+=freq/sr;
+    d[i]=clamp(Math.sin(phase*2*Math.PI)*amp*0.85+click);
+  }
+  return buf;
+}
+function genSnare(){
+  const sr=audioCtx.sampleRate,dur=0.25,len=Math.floor(sr*dur);
+  const buf=audioCtx.createBuffer(1,len,sr),d=buf.getChannelData(0);
+  let phase=0;
+  for(let i=0;i<len;i++){
+    const t=i/sr,n=t/dur;
+    const bodyFreq=185+80*Math.exp(-t*80);
+    phase+=bodyFreq/sr;
+    const body=Math.sin(phase*2*Math.PI)*Math.exp(-n*14)*0.40;
+    const noise=(Math.random()*2-1)*Math.exp(-n*9)*0.55;
+    const snap=Math.exp(-t*400)*0.35;
+    d[i]=clamp(body+noise+snap);
+  }
+  return buf;
+}
+function genHiHat(open){
+  const sr=audioCtx.sampleRate;
+  const dur=open?0.45:0.07,decay=open?5:50;
+  const len=Math.floor(sr*dur);
+  const buf=audioCtx.createBuffer(1,len,sr),d=buf.getChannelData(0);
+  let prev=0,prev2=0;
+  for(let i=0;i<len;i++){
+    const t=i/sr,n=t/dur;
+    const noise=Math.random()*2-1;
+    const hp=noise-2*prev+prev2;
+    prev2=prev;prev=noise*0.35;
+    d[i]=clamp(hp*Math.exp(-n*decay)*0.55);
+  }
+  return buf;
+}
+function genCrash(){
+  const sr=audioCtx.sampleRate,dur=1.8,len=Math.floor(sr*dur);
+  const buf=audioCtx.createBuffer(1,len,sr),d=buf.getChannelData(0);
+  let prev=0,prev2=0;
+  for(let i=0;i<len;i++){
+    const t=i/sr,n=t/dur;
+    const noise=Math.random()*2-1;
+    const hp=noise-prev;
+    const band=hp*0.6+prev2*0.25;
+    prev2=prev;prev=noise*0.4;
+    const burst=Math.exp(-n*18)*0.3,sustain=Math.exp(-n*2.8)*0.7;
+    const shimmer=Math.sin(t*2*Math.PI*5200)*0.04*Math.exp(-n*3.5);
+    d[i]=clamp((band*(burst+sustain)+shimmer)*0.50);
+  }
+  return buf;
+}
+function genRide(){
+  const sr=audioCtx.sampleRate,dur=0.8,len=Math.floor(sr*dur);
+  const buf=audioCtx.createBuffer(1,len,sr),d=buf.getChannelData(0);
+  let p1=0,p2=0,prevN=0;
+  for(let i=0;i<len;i++){
+    const t=i/sr,n=t/dur;
+    p1+=520/sr;p2+=1236/sr;
+    const bell1=Math.sin(p1*2*Math.PI)*Math.exp(-n*5.5)*0.28;
+    const bell2=Math.sin(p2*2*Math.PI)*Math.exp(-n*7)*0.14;
+    const noise=Math.random()*2-1;
+    const filt=noise-prevN;prevN=noise*0.3;
+    d[i]=clamp((bell1+bell2+filt*Math.exp(-n*4.5)*0.25)*0.65);
+  }
+  return buf;
+}
+function genTom(startP,endP,decay){
+  const sr=audioCtx.sampleRate,dur=decay*1.6,len=Math.floor(sr*dur);
+  const buf=audioCtx.createBuffer(1,len,sr),d=buf.getChannelData(0);
+  let phase=0;
+  for(let i=0;i<len;i++){
+    const t=i/sr,n=t/dur;
+    const freq=endP+(startP-endP)*Math.exp(-n*12);
+    phase+=freq/sr;
+    const amp=Math.exp(-n*(1/decay*2.2));
+    const click=Math.exp(-t*200)*0.18;
+    d[i]=clamp((Math.sin(phase*2*Math.PI)*amp+click)*0.80);
+  }
+  return buf;
+}
+function genClick(accent){
+  const sr=audioCtx.sampleRate,dur=0.025,len=Math.floor(sr*dur);
+  const buf=audioCtx.createBuffer(1,len,sr),d=buf.getChannelData(0);
+  const freq=accent?1500:1000,vol=accent?0.80:0.45;
+  for(let i=0;i<len;i++){
+    const t=i/sr;
+    d[i]=Math.sin(t*2*Math.PI*freq)*Math.exp(-t*250)*vol;
+  }
+  return buf;
+}
+
+// ── Playback ──
+function playDrum(name){
+  if(!audioCtx) return;
+  const buf=drumBuffers[name];
+  if(!buf) return;
+  const src=audioCtx.createBufferSource();
+  src.buffer=buf;
+  src.connect(audioCtx.destination);
+  src.start(0);
+  if(navigator.vibrate) navigator.vibrate(12);
+  // Recording hook
+  if(recorder.recording){
+    recorder.events.push({t:Date.now()-recorder.startTime, d:name});
+  }
+}
+function playClick(time,accent){
+  const src=audioCtx.createBufferSource();
+  src.buffer=accent?accentClickBuf:normalClickBuf;
+  src.connect(audioCtx.destination);
+  src.start(time);
+}
+
+// ════════════════════════════════════════
+//  METRONOME
+// ════════════════════════════════════════
+const metro={
+  bpm:120,playing:false,beat:0,beats:4,tsLabel:'4/4',
+  nextTime:0,timerID:null,lookahead:25,scheduleAhead:0.1,
+  start(){
+    this.playing=true;this.beat=0;
+    this.nextTime=audioCtx.currentTime+0.05;
+    this.schedule();updatePlayBtn();
+  },
+  stop(){
+    this.playing=false;clearTimeout(this.timerID);
+    updateBeatDisplay(-1);updatePlayBtn();
+  },
+  toggle(){this.playing?this.stop():this.start()},
+  schedule(){
+    while(this.nextTime<audioCtx.currentTime+this.scheduleAhead){
+      const beat=this.beat,isAccent=beat===0;
+      playClick(this.nextTime,isAccent);
+      const delay=Math.max(0,(this.nextTime-audioCtx.currentTime)*1000);
+      setTimeout(()=>updateBeatDisplay(beat),delay);
+      this.nextTime+=60/this.bpm;
+      this.beat=(this.beat+1)%this.beats;
+    }
+    this.timerID=setTimeout(()=>this.schedule(),this.lookahead);
+  }
+};
+
+const tapTimes=[];
+function tapTempo(){
+  if(!audioCtx) initAudio();
+  const now=performance.now();
+  tapTimes.push(now);
+  if(tapTimes.length>5) tapTimes.splice(0,tapTimes.length-5);
+  while(tapTimes.length>1&&now-tapTimes[0]>3000) tapTimes.shift();
+  if(tapTimes.length<2) return;
+  let sum=0;
+  for(let i=1;i<tapTimes.length;i++) sum+=tapTimes[i]-tapTimes[i-1];
+  setBpm(Math.round(60000/(sum/(tapTimes.length-1))));
+}
+
+function setBpm(v){
+  v=Math.max(40,Math.min(240,v));
+  metro.bpm=v;
+  document.getElementById('bpmSlider').value=v;
+  document.getElementById('bpmNum').textContent=v;
+  document.getElementById('headerBpm').textContent=v+' BPM';
+}
+
+function toggleMetronome(){
+  if(!audioCtx) initAudio();
+  metro.toggle();
+}
+
+// ════════════════════════════════════════
+//  RECORDING & DEMO SYSTEM
+// ════════════════════════════════════════
+const recorder={recording:false,startTime:0,events:[]};
+let playbackTimeouts=[];
+
+function toggleRecord(){
+  if(!audioCtx) initAudio();
+  if(recorder.recording){
+    recorder.recording=false;
+    document.getElementById('btnRec').classList.remove('recording');
+  }else{
+    recorder.recording=true;
+    recorder.startTime=Date.now();
+    recorder.events=[];
+    document.getElementById('btnRec').classList.add('recording');
+  }
+}
+
+function triggerPadHit(drumName){
+  playDrum(drumName);
+  const pad=document.querySelector('.pad[data-drum="'+drumName+'"]');
+  if(pad){
+    pad.classList.add('active');
+    setTimeout(()=>pad.classList.remove('active'),130);
+  }
+}
+
+function scheduleEvents(events){
+  playbackTimeouts=[];
+  events.forEach(ev=>{
+    playbackTimeouts.push(setTimeout(()=>triggerPadHit(ev.d),ev.t));
+  });
+  const maxT=events.length?Math.max(...events.map(e=>e.t)):0;
+  playbackTimeouts.push(setTimeout(()=>{
+    document.querySelectorAll('.demo-btn').forEach(b=>b.classList.remove('active'));
+  },maxT+300));
+}
+
+function playRecording(){
+  if(!recorder.events.length) return;
+  if(!audioCtx) initAudio();
+  stopPlayback();
+  scheduleEvents(recorder.events);
+}
+
+function stopPlayback(){
+  playbackTimeouts.forEach(id=>clearTimeout(id));
+  playbackTimeouts=[];
+  document.querySelectorAll('.demo-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.pad.active').forEach(p=>p.classList.remove('active'));
+}
+
+function clearRecording(){
+  stopPlayback();
+  recorder.events=[];
+  recorder.recording=false;
+  document.getElementById('btnRec').classList.remove('recording');
+}
+
+function saveRecording(){
+  if(!recorder.events.length) return;
+  const blob=new Blob([JSON.stringify(recorder.events,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='groove-recording.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ── Demo Patterns (120 BPM, 8th note = 250ms) ──
+const demo1Pattern=[
+  // Bar 1: basic rock
+  {t:0,d:'hihatClosed'},{t:0,d:'kick'},
+  {t:250,d:'hihatClosed'},
+  {t:500,d:'hihatClosed'},{t:500,d:'snare'},
+  {t:750,d:'hihatClosed'},
+  {t:1000,d:'hihatClosed'},{t:1000,d:'kick'},
+  {t:1250,d:'hihatClosed'},
+  {t:1500,d:'hihatClosed'},{t:1500,d:'snare'},
+  {t:1750,d:'hihatClosed'},
+  // Bar 2: with variation
+  {t:2000,d:'hihatClosed'},{t:2000,d:'kick'},
+  {t:2250,d:'hihatClosed'},
+  {t:2500,d:'hihatClosed'},{t:2500,d:'snare'},
+  {t:2750,d:'hihatClosed'},
+  {t:3000,d:'hihatClosed'},{t:3000,d:'kick'},
+  {t:3250,d:'hihatClosed'},{t:3250,d:'kick'},
+  {t:3500,d:'hihatClosed'},{t:3500,d:'snare'},{t:3500,d:'crash'},
+  {t:3750,d:'hihatClosed'}
+];
+
+const demo2Pattern=[
+  // Bar 1: funky ride pattern
+  {t:0,d:'ride'},{t:0,d:'kick'},
+  {t:250,d:'ride'},
+  {t:500,d:'ride'},{t:500,d:'snare'},
+  {t:750,d:'ride'},{t:750,d:'kick'},
+  {t:1000,d:'ride'},
+  {t:1250,d:'ride'},{t:1250,d:'kick'},
+  {t:1500,d:'ride'},{t:1500,d:'snare'},
+  {t:1750,d:'hihatOpen'},
+  // Bar 2: with fills
+  {t:2000,d:'crash'},{t:2000,d:'kick'},
+  {t:2250,d:'ride'},
+  {t:2500,d:'ride'},{t:2500,d:'snare'},
+  {t:2750,d:'ride'},
+  {t:3000,d:'kick'},
+  {t:3250,d:'tomHigh'},
+  {t:3500,d:'tomMid'},{t:3500,d:'snare'},
+  {t:3750,d:'tomFloor'}
+];
+
+function playDemo(num){
+  if(!audioCtx) initAudio();
+  stopPlayback();
+  const pattern=num===1?demo1Pattern:demo2Pattern;
+  // Play the pattern twice
+  const dur=4000;
+  const events=[...pattern];
+  pattern.forEach(e=>events.push({t:e.t+dur,d:e.d}));
+  document.getElementById('btnDemo'+num).classList.add('active');
+  scheduleEvents(events);
+}
+
+// ════════════════════════════════════════
+//  UI SETUP
+// ════════════════════════════════════════
+
+// Metronome panel toggle
+document.getElementById('metroHeader').addEventListener('click',()=>{
+  document.getElementById('metroBody').classList.toggle('open');
+  document.getElementById('chevron').classList.toggle('open');
+});
+
+// Time signatures
+const timeSignatures=[
+  {label:'4/4',beats:4},{label:'3/4',beats:3},{label:'6/8',beats:6},{label:'5/4',beats:5}
+];
+const tsRow=document.getElementById('tsRow');
+timeSignatures.forEach((ts,i)=>{
+  const btn=document.createElement('button');
+  btn.className='ts-btn'+(i===0?' active':'');
+  btn.textContent=ts.label;
+  btn.onclick=()=>{
+    tsRow.querySelectorAll('.ts-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    metro.beats=ts.beats;metro.tsLabel=ts.label;
+    buildBeatUI();buildHeaderDots();
+    if(metro.playing){metro.stop();metro.start();}
+  };
+  tsRow.appendChild(btn);
+});
+
+function buildBeatUI(){
+  const c=document.getElementById('beatBars');c.innerHTML='';
+  for(let i=0;i<metro.beats;i++){const b=document.createElement('div');b.className='bar';c.appendChild(b)}
+}
+function buildHeaderDots(){
+  const c=document.getElementById('headerDots');c.innerHTML='';
+  for(let i=0;i<metro.beats;i++){const d=document.createElement('span');d.className='dot';c.appendChild(d)}
+}
+function updateBeatDisplay(beat){
+  document.querySelectorAll('#headerDots .dot').forEach((d,i)=>{
+    d.className='dot'+(i===beat?(i===0?' accent':' on'):'');
+  });
+  document.querySelectorAll('#beatBars .bar').forEach((b,i)=>{
+    b.className='bar'+(i===beat?(i===0?' accent':' on'):'');
+  });
+  if(beat>=0) setTimeout(()=>{
+    document.querySelectorAll('#headerDots .dot').forEach(d=>d.className='dot');
+    document.querySelectorAll('#beatBars .bar').forEach(b=>b.className='bar');
+  },110);
+}
+function updatePlayBtn(){
+  const btn=document.getElementById('btnPlay');
+  if(metro.playing){btn.className='btn btn-stop';btn.innerHTML='&#9632; Stop';}
+  else{btn.className='btn btn-play';btn.innerHTML='&#9654; Start';}
+}
+buildBeatUI();buildHeaderDots();
+
+// ── Drum Pad Interaction ──
+const pads=document.querySelectorAll('.pad');
+pads.forEach(pad=>{
+  const drum=pad.dataset.drum;
+  pad.addEventListener('touchstart',e=>{
+    e.preventDefault();
+    if(!audioCtx) initAudio();
+    pad.classList.add('active');playDrum(drum);
+  },{passive:false});
+  pad.addEventListener('touchend',e=>{
+    e.preventDefault();
+    const remaining=[...e.touches].filter(t=>{
+      const el=document.elementFromPoint(t.clientX,t.clientY);
+      return el&&el.closest('.pad')===pad;
+    });
+    if(!remaining.length) pad.classList.remove('active');
+  },{passive:false});
+  pad.addEventListener('touchcancel',()=>pad.classList.remove('active'));
+  pad.addEventListener('mousedown',e=>{
+    e.preventDefault();
+    if(!audioCtx) initAudio();
+    pad.classList.add('active');playDrum(drum);
+  });
+  pad.addEventListener('mouseup',()=>pad.classList.remove('active'));
+  pad.addEventListener('mouseleave',()=>pad.classList.remove('active'));
+});
+
+// Start overlay
+document.getElementById('startOverlay').addEventListener('click',initAudio);
+document.getElementById('startOverlay').addEventListener('touchstart',e=>{
+  e.preventDefault();initAudio();
+},{passive:false});
+
+// ── Keyboard ──
+const keyMap={
+  'q':'crash','w':'tomHigh','e':'tomMid','r':'ride',
+  'a':'hihatClosed','s':'hihatOpen','d':'snare','f':'tomFloor',
+  ' ':'kick'
+};
+const activeKeys=new Set();
+document.addEventListener('keydown',e=>{
+  if(e.repeat) return;
+  if(e.key.toLowerCase()==='m'){toggleMetronome();return}
+  const drum=keyMap[e.key.toLowerCase()];
+  if(!drum) return;
+  e.preventDefault();
+  if(!audioCtx) initAudio();
+  if(!activeKeys.has(e.key)){
+    activeKeys.add(e.key);
+    const pad=document.querySelector('.pad[data-drum="'+drum+'"]');
+    if(pad) pad.classList.add('active');
+    playDrum(drum);
+  }
+});
+document.addEventListener('keyup',e=>{
+  activeKeys.delete(e.key);
+  const drum=keyMap[e.key.toLowerCase()];
+  if(!drum) return;
+  const pad=document.querySelector('.pad[data-drum="'+drum+'"]');
+  if(pad) pad.classList.remove('active');
+});
+</script>
+</body>
+</html>
